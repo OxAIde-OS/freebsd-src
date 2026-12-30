@@ -605,7 +605,8 @@ pci_upstream_bridge(struct pci_dev *pdev)
 		pdev->bus->self = lkpinew_pci_dev(bridge);
 	}
 done:
-	return (pdev->bus->self);
+	/* Still pointing to itself: there is no parent bridge. */
+	return (pdev->bus->self == pdev ? NULL : pdev->bus->self);
 }
 
 #define	pci_request_region(pdev, bar, res_name)				\
@@ -1173,8 +1174,9 @@ pcie_get_speed_cap(struct pci_dev *dev)
 	 */
 	if (dev->pdrv != NULL && dev->pdrv->isdrm) {
 		pbus = pci_upstream_bridge(dev);
+		/* No parent bridge: report the device's own link. */
 		if (pbus == NULL)
-			return (PCI_SPEED_UNKNOWN);
+			pbus = dev;
 	} else
 		pbus = dev;
 
